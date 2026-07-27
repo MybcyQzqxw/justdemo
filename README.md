@@ -33,10 +33,7 @@ conda create -n justdemo python=3.10 -y
 # 2. 激活环境
 conda activate justdemo
 
-# 3. 进入项目目录
-cd E:\MiaoMiao\justdemo
-
-# 4. 安装依赖
+# 3. 安装依赖
 pip install -r requirements.txt
 ```
 
