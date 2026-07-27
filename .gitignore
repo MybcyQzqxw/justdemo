@@ -29,6 +29,9 @@ convert/*
 output/*
 !output/.gitkeep
 
+# ===== 本机服务地址配置（因人而异，不纳入版本控制） =====
+server_config.json
+
 # ===== 系统杂项 =====
 .DS_Store
 Thumbs.db

@@ -52,6 +52,8 @@ else:
 core.ORIGIN_DIR = os.path.join(APP_DIR, "origin")
 core.CONVERT_DIR = os.path.join(APP_DIR, "convert")
 core.OUTPUT_DIR = os.path.join(APP_DIR, "output")
+core.CONFIG_FILE = os.path.join(APP_DIR, "server_config.json")
+core.load_server_host()
 
 
 class QtLogStream:
@@ -133,6 +135,7 @@ class DropListWidget(QtWidgets.QListWidget):
     """支持拖放文件、多选的文件列表控件。"""
 
     filesDropped = QtCore.Signal(list)
+    PLACEHOLDER_TEXT = "将文件拖放到此处"
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -161,11 +164,24 @@ class DropListWidget(QtWidgets.QListWidget):
         else:
             super().dropEvent(event)
 
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self.count() > 0:
+            return
+        painter = QtGui.QPainter(self.viewport())
+        painter.save()
+        font = painter.font()
+        font.setPointSize(18)
+        painter.setFont(font)
+        painter.setPen(QtGui.QColor("#a0a0a0"))
+        painter.drawText(self.viewport().rect(), QtCore.Qt.AlignCenter, self.PLACEHOLDER_TEXT)
+        painter.restore()
+
 
 class MainWindow(QtWidgets.QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("justdemo · 翻唱歌曲批量学习工具")
+        self.setWindowTitle("JustDemo · 翻唱歌曲批量学习工具")
         self.resize(960, 780)
         self.setMinimumSize(760, 600)
 
@@ -186,6 +202,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.monitor_timer.start()
 
         self.log("欢迎使用「翻唱歌曲批量学习工具」。请先选择文件并点击「上传」。")
+        self.log(f"[配置] 当前服务地址：{core.SERVICE_HOST}（如需连接其他电脑上的服务，请在上方修改并保存）")
 
     # ---------- 界面搭建 ----------
 
@@ -193,6 +210,20 @@ class MainWindow(QtWidgets.QMainWindow):
         central = QtWidgets.QWidget(self)
         self.setCentralWidget(central)
         root = QtWidgets.QVBoxLayout(central)
+
+        # 0. 服务器地址设置：默认连接本机（127.0.0.1），如需使用另一台电脑上运行的
+        # 1145/1160 服务，只需把该电脑的 IP 地址填在这里并保存即可。
+        server_group = QtWidgets.QGroupBox("服务地址（1145 / 1160 所在电脑）")
+        server_layout = QtWidgets.QHBoxLayout(server_group)
+        server_layout.addWidget(QtWidgets.QLabel("IP 地址："))
+        self.server_host_edit = QtWidgets.QLineEdit(core.SERVICE_HOST)
+        self.server_host_edit.setPlaceholderText("默认 127.0.0.1（本机）；连接他人电脑请填对方局域网/公网 IP")
+        self.server_host_edit.returnPressed.connect(self.on_save_server_host)
+        save_host_btn = QtWidgets.QPushButton("保存并使用")
+        save_host_btn.clicked.connect(self.on_save_server_host)
+        server_layout.addWidget(self.server_host_edit, 1)
+        server_layout.addWidget(save_host_btn)
+        root.addWidget(server_group)
 
         # 1. 文件选择区域
         file_group = QtWidgets.QGroupBox("文件选择（支持输入完整路径 / 浏览选择 / 拖放，可多选）")
@@ -242,6 +273,22 @@ class MainWindow(QtWidgets.QMainWindow):
             btn.setFont(action_font)
             action_row.addWidget(btn)
 
+        # 三个主按钮使用较浅的颜色区分，避免整体界面过于单调
+        button_style_template = (
+            "QPushButton {{ background-color: {normal}; border: 1px solid {border}; border-radius: 4px; }}"
+            "QPushButton:hover:!disabled {{ background-color: {hover}; }}"
+            "QPushButton:disabled {{ background-color: #e0e0e0; color: #a0a0a0; border-color: #cccccc; }}"
+        )
+        self.upload_btn.setStyleSheet(
+            button_style_template.format(normal="#cde8ff", hover="#b7dcff", border="#8fc4f2")
+        )
+        self.learn_btn.setStyleSheet(
+            button_style_template.format(normal="#d4f5d4", hover="#bdedbd", border="#96d696")
+        )
+        self.save_btn.setStyleSheet(
+            button_style_template.format(normal="#fff6c2", hover="#ffef9e", border="#e6d27a")
+        )
+
         self.save_btn.setEnabled(False)
         self.upload_btn.clicked.connect(self.on_upload)
         self.learn_btn.clicked.connect(self.on_learn)
@@ -283,12 +330,19 @@ class MainWindow(QtWidgets.QMainWindow):
         bar = self.terminal.verticalScrollBar()
         bar.setValue(bar.maximum())
 
-    def log_banner(self, text):
+    def log_banner(self, text, level="success"):
+        # 成功提示用绿色；只有出错时才使用黄色/红色，避免让人误以为出错了
+        colors = {
+            "success": ("#c8f7c5", "#0b6b0b"),
+            "warning": ("#ffd600", "#000000"),
+            "error": ("#ff8a80", "#4a0000"),
+        }
+        background, foreground = colors.get(level, colors["success"])
         safe_text = html.escape(text)
         banner_html = (
-            '<div style="background-color:#ffd600; color:#000000; font-weight:bold; '
-            'padding:4px;">{}</div>'
-        ).format(safe_text)
+            '<div style="background-color:{bg}; color:{fg}; font-weight:bold; '
+            'padding:4px;">{text}</div>'
+        ).format(bg=background, fg=foreground, text=safe_text)
         self.terminal.append(banner_html)
         bar = self.terminal.verticalScrollBar()
         bar.setValue(bar.maximum())
@@ -337,6 +391,14 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def on_clear_list(self):
         self.file_list.clear()
+
+    # ---------- 服务地址 ----------
+
+    def on_save_server_host(self):
+        host = self.server_host_edit.text().strip()
+        core.save_server_host(host)
+        self.server_host_edit.setText(core.SERVICE_HOST)
+        self.log(f"[配置] 已保存服务地址：{core.SERVICE_HOST}，后续「学习」将连接该地址的 1145/1160 服务")
 
     # ---------- 上传 ----------
 
