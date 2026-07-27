@@ -19,15 +19,6 @@ conda activate JustDemo
 # 2. 安装运行依赖（requests / pydub / PySide6）
 pip install -r requirements.txt
 
-# 2.1 若 PySide6 实际是被 conda 装的（pip show PySide6 的 Requires 为空，
-#     或卸载时提示 no RECORD file found），务必强制改用 PyPI 官方 wheel 重装，
-#     否则运行/打包 exe 时会因缺少 Qt 动态库报 “DLL load failed while importing Shiboken”：
-python -m pip install --ignore-installed --force-reinstall PySide6
-
-# 2.2 音频转换依赖 ffmpeg：脚本会优先用系统 PATH 中的 ffmpeg，
-#     找不到则回退到 E:\MiaoMiao\so-vits-svc\ffmpeg\bin；如都没有，可在本环境安装：
-conda install -c conda-forge ffmpeg -y
-
 # 3. 运行（命令行版本，把待学习歌曲放入 origin 文件夹后执行）
 python main.py
 # 或运行图形界面版本
