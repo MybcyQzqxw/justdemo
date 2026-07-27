@@ -24,13 +24,41 @@ justdemo/
 
 `origin`、`convert`、`output` 三个文件夹的实际内容不纳入版本控制（见 `.gitignore`），仓库中仅保留空目录结构（通过 `.gitkeep` 占位）。
 
-## 安装依赖
+## 创建 conda 环境并安装依赖
 
 ```powershell
+# 1. 创建独立的 conda 环境（以 justdemo 为例，python 版本可按需调整，建议 3.9 及以上）
+conda create -n justdemo python=3.10 -y
+
+# 2. 激活环境
+conda activate justdemo
+
+# 3. 进入项目目录
+cd E:\MiaoMiao\justdemo
+
+# 4. 安装依赖
 pip install -r requirements.txt
 ```
 
-音频格式转换依赖 **ffmpeg**：脚本会优先使用系统 `PATH` 中的 ffmpeg，找不到时会自动尝试回退使用 `E:\MiaoMiao\so-vits-svc\ffmpeg\bin` 下自带的 ffmpeg。
+音频格式转换依赖 **ffmpeg**：脚本会优先使用系统 `PATH` 中的 ffmpeg，找不到时会自动尝试回退使用 `E:\MiaoMiao\so-vits-svc\ffmpeg\bin` 下自带的 ffmpeg。如果两者都不可用，也可以直接在该 conda 环境中安装 ffmpeg：
+
+```powershell
+conda install -c conda-forge ffmpeg -y
+```
+
+后续每次运行前，只需重新激活环境即可：
+
+```powershell
+conda activate justdemo
+python main.py
+```
+
+不再需要该环境时，可以删除：
+
+```powershell
+conda deactivate
+conda remove -n justdemo --all -y
+```
 
 ## 使用方法
 
