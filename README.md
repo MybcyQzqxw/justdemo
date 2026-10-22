@@ -1,5 +1,7 @@
 # 🎤 JustDemo · 翻唱歌曲批量学习工具
 
+> [JustDemoPro](https://github.com/MybcyQzqxw/JustDemoPro) 的不成熟前身。
+
 调用本地已部署的「翻唱学习服务（1160）」与「声音转换服务（1145）」，批量将 `origin` 文件夹中的原始歌曲学习为翻唱版本，输出到 `output` 文件夹。
 
 ⚠️ **运行前请先启动这两个本地服务（远程使用不需要）**：
